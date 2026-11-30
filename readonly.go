@@ -30,6 +30,9 @@ import (
 	"strings"
 
 	"github.com/egoist/mygo/ui"
+
+	"dbstudio-go/internal/persona"
+	"dbstudio-go/internal/sqltokens"
 )
 
 // writeKeywords are the first keywords that make a statement a write: DML, DDL,
@@ -47,7 +50,7 @@ var writeKeywords = map[string]bool{
 // something, or "" when the script only reads.
 func writeStatement(stmts []string) string {
 	for _, stmt := range stmts {
-		kw := firstKeyword(stmt)
+		kw := persona.FirstKeyword(stmt)
 		if writeKeywords[kw] {
 			return stmt
 		}
@@ -65,7 +68,7 @@ func writeStatement(stmts []string) string {
 // modifyingCTE reports whether a WITH/SELECT statement carries a data- changing
 // keyword outside its literals and comments.
 func modifyingCTE(stmt string) bool {
-	clean := strings.ToUpper(stripSQLLiterals(stmt))
+	clean := strings.ToUpper(sqltokens.StripSQLLIterators(stmt))
 	for _, kw := range []string{"INSERT", "UPDATE", "DELETE", "MERGE"} {
 		if containsWord(clean, kw) {
 			return true
@@ -80,10 +83,10 @@ func containsWord(s, kw string) bool {
 		if s[i:i+len(kw)] != kw {
 			continue
 		}
-		if i > 0 && isWordByte(s[i-1]) {
+		if i > 0 && sqltokens.IsWordByte(s[i-1]) {
 			continue
 		}
-		if i+len(kw) < len(s) && isWordByte(s[i+len(kw)]) {
+		if i+len(kw) < len(s) && sqltokens.IsWordByte(s[i+len(kw)]) {
 			continue
 		}
 		return true

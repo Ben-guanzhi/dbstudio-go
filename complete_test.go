@@ -11,6 +11,8 @@ import (
 
 	"github.com/Ben-guanzhi/dbcore"
 	"github.com/egoist/mygo/ui/editor"
+
+	"dbstudio-go/internal/sqltokens"
 )
 
 // completionApp is an app with one schema of two tables, as a connection to
@@ -56,7 +58,7 @@ func hasLabel(items []editor.Completion, want string) bool {
 
 func TestStripSQLLiterals(t *testing.T) {
 	in := "SELECT * FROM t WHERE name = 'from x' -- from\n"
-	out := stripSQLLiterals(in)
+	out := sqltokens.StripSQLLIterators(in)
 	if len(out) != len(in) {
 		t.Fatalf("length = %d, want %d", len(out), len(in))
 	}
@@ -70,7 +72,7 @@ func TestStripSQLLiterals(t *testing.T) {
 	}
 	// A doubled quote inside a string keeps the length and blanks the span.
 	in2 := `SELECT 'it''s from here'`
-	out2 := stripSQLLiterals(in2)
+	out2 := sqltokens.StripSQLLIterators(in2)
 	if len(out2) != len(in2) {
 		t.Fatalf("doubled quote length = %d, want %d", len(out2), len(in2))
 	}

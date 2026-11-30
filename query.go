@@ -13,6 +13,8 @@ import (
 
 	"github.com/Ben-guanzhi/dbcore"
 	"github.com/egoist/mygo/ui"
+
+	"dbstudio-go/internal/persona"
 )
 
 // connect opens the named saved connection and loads its namespaces.
@@ -223,11 +225,11 @@ func (app *App) runScriptGuard(stmts []string, run stmtRunner, allowEdit bool, g
 	}
 	if guard {
 		if why := riskyStatement(stmts); why != "" {
-			app.confirm = confirmRun{
-				open: true,
-				why:  why,
-				sql:  strings.Join(stmts, ";\n\n"),
-				again: func() {
+			app.confirm = persona.ConfirmRun{
+				Open:   true,
+				Why:   why,
+				SQL:   strings.Join(stmts, ";\n\n"),
+				Again: func() {
 					app.runScriptGuard(stmts, run, allowEdit, false)
 				},
 			}

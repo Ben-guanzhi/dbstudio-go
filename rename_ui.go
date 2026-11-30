@@ -22,6 +22,8 @@ import (
 	"github.com/Ben-guanzhi/dbcore/ddl"
 	"github.com/Ben-guanzhi/dbcore/sqltext"
 	"github.com/egoist/mygo/ui"
+
+	"dbstudio-go/internal/sqltokens"
 )
 
 // startRename 进入改名状态（树菜单触发）——行内输入框在树节点处由
@@ -95,7 +97,7 @@ func (app *App) rewriteReferencesCount() int {
 	if buf == "" {
 		return 0
 	}
-	return strings.Count(stripSQLLiterals(buf), app.renameNode.label)
+	return strings.Count(sqltokens.StripSQLLIterators(buf), app.renameNode.label)
 }
 
 // rewriteReferencesPreview 与 count 同源（名字区分用途：modal 里用）。

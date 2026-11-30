@@ -70,9 +70,10 @@ func TestReadOnlyRefusesScript(t *testing.T) {
 	if !strings.Contains(app.errMsg, "Read-only") {
 		t.Fatalf("no refusal was reported: %q", app.errMsg)
 	}
-	if app.confirm.open {
+	if app.confirm.Open {
 		t.Fatal("a read-only refusal asked a destructive question instead")
 	}
+
 	// Reads still run on a locked connection: reading is the point of it.
 	app.runSQL("SELECT * FROM employees")
 	waitRun(t, app)

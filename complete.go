@@ -24,6 +24,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/egoist/mygo/ui/editor"
+
+	"dbstudio-go/internal/sqltokens"
 )
 
 // sqlKeywords are the clause and statement words of SQL, whichever engine
@@ -109,9 +111,9 @@ func (app *App) onCompletion(req editor.CompletionRequest) {
 func (app *App) completionsAt(text string, head, start int) []editor.Completion {
 	// What is before the caret gives the context; the whole statement gives
 	// the aliases, as an alias may be written after the place that uses it.
-	clean := stripSQLLiterals(text)
+	clean := sqltokens.StripSQLLIterators(text)
 	before := clean[:head]
-
+	
 	// 参数补全：光标前是 :name / @name / $name 的一部分时，列出这条语句里
 	// 出现过的参数名。写查询的人不该记住自己起了什么参数名。
 	if items := paramItems(clean, head, start); len(items) > 0 {
@@ -155,7 +157,7 @@ func paramItems(clean string, head, start int) []editor.Completion {
 	// 光标前正在输入的标识符，再往前一个字符是参数前缀。
 	i := skipBackSpace(clean[:head], start)
 	j := i
-	for j > 0 && isWordByte(clean[j-1]) {
+	for j > 0 && sqltokens.IsWordByte(clean[j-1]) {
 		j--
 	}
 	if j == 0 {
@@ -284,7 +286,7 @@ func (app *App) fromTables(text string) []tableRef {
 // out; the table's columns cannot be offered for it anyway.
 func (app *App) aliasMap(text string) map[string]tableRef {
 	out := map[string]tableRef{}
-	clean := stripSQLLiterals(text)
+	clean := sqltokens.StripSQLLIterators(text)
 	lower := strings.ToLower(clean)
 	for _, kw := range []string{"from", "join"} {
 		idx := 0
@@ -295,16 +297,16 @@ func (app *App) aliasMap(text string) map[string]tableRef {
 			}
 			p := idx + j
 			idx = p + len(kw)
-			if p > 0 && isWordByte(lower[p-1]) {
+			if p > 0 && sqltokens.IsWordByte(lower[p-1]) {
 				continue
 			}
 			end := p + len(kw)
-			if end < len(lower) && isWordByte(lower[end]) {
+			if end < len(lower) && sqltokens.IsWordByte(lower[end]) {
 				continue
 			}
 			q := skipSpacesForward(clean, end)
 			s := q
-			for q < len(clean) && isWordByte(clean[q]) {
+			for q < len(clean) && sqltokens.IsWordByte(clean[q]) {
 				q++
 			}
 			if q == s {
@@ -314,7 +316,7 @@ func (app *App) aliasMap(text string) map[string]tableRef {
 			if q < len(clean) && clean[q] == '.' {
 				r := q + 1
 				s2 := r
-				for r < len(clean) && isWordByte(clean[r]) {
+				for r < len(clean) && sqltokens.IsWordByte(clean[r]) {
 					r++
 				}
 				if r > s2 {
@@ -331,15 +333,15 @@ func (app *App) aliasMap(text string) map[string]tableRef {
 			// The alias follows the table, after an optional AS.
 			q2 := skipSpacesForward(clean, q)
 			if q2+2 <= len(clean) && strings.EqualFold(clean[q2:q2+2], "as") &&
-				(q2+2 == len(clean) || !isWordByte(clean[q2+2])) {
+				(q2+2 == len(clean) || !sqltokens.IsWordByte(clean[q2+2])) {
 				w := q2
-				for w < len(clean) && isWordByte(clean[w]) {
+				for w < len(clean) && sqltokens.IsWordByte(clean[w]) {
 					w++
 				}
 				q2 = skipSpacesForward(clean, w)
 			}
 			s3 := q2
-			for q2 < len(clean) && isWordByte(clean[q2]) {
+			for q2 < len(clean) && sqltokens.IsWordByte(clean[q2]) {
 				q2++
 			}
 			if q2 > s3 {
@@ -539,65 +541,12 @@ func (s *itemSet) add(it editor.Completion) {
 
 func (s *itemSet) list() []editor.Completion { return s.items }
 
-// stripSQLLiterals blanks the string, quoted-identifier and comment spans of
-// s, keeping its length so offsets into it are offsets into the original. A
-// keyword inside a literal is then not taken for a clause.
-func stripSQLLiterals(s string) string {
-	var b strings.Builder
-	b.Grow(len(s))
-	i := 0
-	for i < len(s) {
-		c := s[i]
-		switch {
-		case c == '-' && i+1 < len(s) && s[i+1] == '-':
-			for i < len(s) && s[i] != '\n' {
-				b.WriteByte(' ')
-				i++
-			}
-		case c == '/' && i+1 < len(s) && s[i+1] == '*':
-			for i < len(s) {
-				if s[i] == '*' && i+1 < len(s) && s[i+1] == '/' {
-					b.WriteByte(' ')
-					b.WriteByte(' ')
-					i += 2
-					break
-				}
-				b.WriteByte(' ')
-				i++
-			}
-		case c == '\'' || c == '"':
-			q := c
-			b.WriteByte(' ')
-			i++
-			for i < len(s) {
-				if s[i] == q {
-					if i+1 < len(s) && s[i+1] == q {
-						b.WriteByte(' ')
-						b.WriteByte(' ')
-						i += 2
-						continue
-					}
-					b.WriteByte(' ')
-					i++
-					break
-				}
-				b.WriteByte(' ')
-				i++
-			}
-		default:
-			b.WriteByte(c)
-			i++
-		}
-	}
-	return b.String()
-}
-
 // readBackWord reads the word ending at i, and where it starts.
 func readBackWord(s string, i int) (string, int) {
 	j := i
 	for j > 0 {
 		r, size := utf8.DecodeLastRuneInString(s[:j])
-		if !isWordRune(r) {
+		if !sqltokens.IsWordRune(r) {
 			break
 		}
 		j -= size
@@ -648,15 +597,6 @@ func qualifierOf(s string, i int) string {
 		}
 	}
 	return w
-}
-
-func isWordRune(r rune) bool {
-	return unicode.IsLetter(r) || unicode.IsDigit(r) || r == '_'
-}
-
-func isWordByte(b byte) bool {
-	return (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') ||
-		(b >= '0' && b <= '9') || b == '_' || b >= 0x80
 }
 
 // isClauseKeyword reports whether a word ends a clause and so says what a

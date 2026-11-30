@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/ui"
+
+	"dbstudio-go/internal/persona"
 )
 
 // --- the destructive-statement question -------------------------------------
@@ -66,13 +68,13 @@ func TestRiskyStatementAcrossScript(t *testing.T) {
 // A "where" inside a string literal does not count: that DELETE still deletes
 // every row.
 func TestHasWhereIgnoresLiterals(t *testing.T) {
-	if hasWhere(`DELETE FROM t WHERE note = 'where'`) != true {
+	if persona.HasWhere(`DELETE FROM t WHERE note = 'where'`) != true {
 		t.Fatal("a real WHERE was not found")
 	}
-	if hasWhere(`DELETE FROM t -- where id = 1`) {
+	if persona.HasWhere(`DELETE FROM t -- where id = 1`) {
 		t.Fatal("a WHERE in a comment counted")
 	}
-	if hasWhere(`UPDATE t SET note = 'somewhere'`) {
+	if persona.HasWhere(`UPDATE t SET note = 'somewhere'`) {
 		t.Fatal("a WHERE inside a word counted")
 	}
 }
@@ -86,18 +88,18 @@ func TestGuardAsksBeforeRunning(t *testing.T) {
 	if d.calls != 0 {
 		t.Fatalf("the drop ran without asking (%d call(s))", d.calls)
 	}
-	if !app.confirm.open {
+	if !app.confirm.Open {
 		t.Fatal("no question was asked")
 	}
-	if !strings.Contains(app.confirm.sql, "DROP TABLE employees") {
-		t.Errorf("the question does not show the statement: %q", app.confirm.sql)
+	if !strings.Contains(app.confirm.SQL, "DROP TABLE employees") {
+		t.Errorf("the question does not show the statement: %q", app.confirm.SQL)
 	}
-	if !strings.Contains(app.confirm.why, "drops") {
-		t.Errorf("the question does not say why: %q", app.confirm.why)
+	if !strings.Contains(app.confirm.Why, "drops") {
+		t.Errorf("the question does not say why: %q", app.confirm.Why)
 	}
 
 	// The confirmation runs it, and only then does the driver see a statement.
-	again := app.confirm.again
+	again := app.confirm.Again
 	again()
 	waitRun(t, app)
 	if d.calls != 1 {
@@ -110,7 +112,7 @@ func TestGuardLetsSafeStatementsThrough(t *testing.T) {
 	app, d := multiApp(t, setOf([]string{"id"}))
 	app.runSQL("SELECT * FROM employees")
 	waitRun(t, app)
-	if app.confirm.open {
+	if app.confirm.Open {
 		t.Fatal("a SELECT was questioned")
 	}
 	if d.calls != 1 {

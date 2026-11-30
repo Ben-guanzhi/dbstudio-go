@@ -16,6 +16,8 @@ import (
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/editor"
+
+	"dbstudio-go/internal/persona"
 )
 
 // App holds everything the view draws. The fields the view touches are plain
@@ -90,7 +92,7 @@ type App struct {
 
 	// confirm is the question that stands between a destructive statement and
 	// the server (DROP/TRUNCATE, or DELETE/UPDATE with no WHERE).
-	confirm confirmRun
+	confirm persona.ConfirmRun
 
 	// resView is the results area's tab: 0 the grid, 1 the messages. The
 	// messages used to be a panel under the grid that was always there; as a

@@ -17,6 +17,8 @@ import (
 
 	"github.com/Ben-guanzhi/dbcore/ddl"
 	"github.com/egoist/mygo/ui"
+
+	"dbstudio-go/internal/sqltokens"
 )
 
 // startColumnRename 进入列改名状态（树菜单触发）。
@@ -83,7 +85,7 @@ func (app *App) rewriteColumnRefsCount() int {
 	if app.edBuf == nil {
 		return 0
 	}
-	return strings.Count(stripSQLLiterals(app.edBuf.String()), app.colRenameNode.label)
+	return strings.Count(sqltokens.StripSQLLIterators(app.edBuf.String()), app.colRenameNode.label)
 }
 
 // rewriteColumnRefs 把编辑器里的旧列名引用换成新名（裸列名与限定列段；
