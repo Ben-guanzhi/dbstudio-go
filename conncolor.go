@@ -16,81 +16,60 @@ package main
 
 import (
 	"github.com/egoist/mygo/ui"
+
+	"dbstudio-go/internal/persona"
 )
 
-// connColor is one palette entry.
+// 调色板的 key/label/mark 语义是 DataGrip persona 的纯数据，已收进
+// internal/persona/palette.go。这里只保留颜色本身：ui.Color 是 mygo 的
+// 渲染类型，按分层约束不得进入 persona 包。
+
+// connColor 保留为测试与渲染侧的兼容视图（key/label 来自 persona，ink 在本包）。
 type connColor struct {
 	key   string
 	label string
 	ink   ui.Color
 }
 
-// connPalette is the offered colours, in the order the picker shows them. The
-// hues are chosen to stay distinguishable on the light and the dark theme, and
-// to read as "stop", "caution", "go", "info", "other" in that order.
-var connPalette = []connColor{
-	{key: "", label: "none", ink: ui.Color{}},
-	{key: "red", label: "red (production)", ink: ui.Hex("#e5484d")},
-	{key: "amber", label: "amber (staging)", ink: ui.Hex("#d97706")},
-	{key: "green", label: "green (local)", ink: ui.Hex("#30a46c")},
-	{key: "blue", label: "blue", ink: ui.Hex("#0091ff")},
-	{key: "purple", label: "purple", ink: ui.Hex("#8e4ec6")},
-}
+// connPalette 是测试与取色共用的兼容入口：顺序与标签来自 persona，颜色在本包填充。
+var connPalette = func() []connColor {
+	out := make([]connColor, 0, len(persona.Palette))
+	for _, e := range persona.Palette {
+		ink, _ := paletteInk[e.Key]
+		out = append(out, connColor{key: e.Key, label: e.Label, ink: ink})
+	}
+	return out
+}()
 
-// connDot is the glyph a coloured connection is marked with. A square, not the
-// status bar's circle: the health dot is round, and two round dots meaning
-// different things in one window is a puzzle.
-const connDot = "■"
+// connDot 保留为兼容常量（真实定义已上移到 persona.ConnDot）。
+const connDot = persona.ConnDot
+
+var paletteInk = map[string]ui.Color{
+	"red":    ui.Hex("#e5484d"),
+	"amber":  ui.Hex("#d97706"),
+	"green":  ui.Hex("#30a46c"),
+	"blue":   ui.Hex("#0091ff"),
+	"purple": ui.Hex("#8e4ec6"),
+}
 
 // colorInk returns a palette key's colour, and whether it is set.
 func colorInk(key string) (ui.Color, bool) {
-	for _, c := range connPalette {
-		if c.key == key && key != "" {
-			return c.ink, true
-		}
-	}
-	return ui.Color{}, false
+	ink, ok := paletteInk[key]
+	return ink, ok && key != ""
 }
 
 // colorLabel is the palette key's label, for the picker and for messages.
-func colorLabel(key string) string {
-	for _, c := range connPalette {
-		if c.key == key {
-			return c.label
-		}
-	}
-	return key
-}
+func colorLabel(key string) string { return persona.ColorLabel(key) }
 
 // colorLabels are the picker's labels, in palette order.
-func colorLabels() []string {
-	out := make([]string, len(connPalette))
-	for i, c := range connPalette {
-		out[i] = c.label
-	}
-	return out
-}
+func colorLabels() []string { return persona.ColorLabels() }
 
 // colorOfLabel turns a picker label back into the key.
-func colorOfLabel(label string) string {
-	for _, c := range connPalette {
-		if c.label == label {
-			return c.key
-		}
-	}
-	return ""
-}
+func colorOfLabel(label string) string { return persona.ColorOfLabel(label) }
 
 // connectionMark is a connection's name with its colour and lock, as the
-// navigator and the status bar show it: "■ prod 🔒" reads as "this window can
-// only read production".
+// navigator and the status bar show it.
 func connectionMark(c Conn) string {
-	mark := c.Name
-	if _, ok := colorInk(c.Color); ok {
-		mark = connDot + " " + mark
-	}
-	if c.ReadOnly {
-		mark = mark + " 🔒"
-	}
-	return mark
+	_, colored := colorInk(c.Color)
+	return persona.Mark(c.Name, colored, c.ReadOnly)
 }

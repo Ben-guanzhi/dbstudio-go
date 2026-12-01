@@ -16,7 +16,7 @@ import (
 // ConfirmRun 是 DataGrip 破坏性语句确认弹窗的数据结构。why 是危险原因，
 // sql 是待确认的语句，again 是「用户确认后执行原动作」的回调（由主包调用点注入）。
 type ConfirmRun struct {
-	Open   bool `json:"open,omitempty"`
+	Open  bool   `json:"open,omitempty"`
 	Why   string `json:"why,omitempty"`
 	SQL   string `json:"sql,omitempty"`
 	Again func()

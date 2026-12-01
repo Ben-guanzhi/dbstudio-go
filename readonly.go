@@ -27,72 +27,14 @@ package main
 // lock.
 
 import (
-	"strings"
-
 	"github.com/egoist/mygo/ui"
 
 	"dbstudio-go/internal/persona"
-	"dbstudio-go/internal/sqltokens"
 )
 
-// writeKeywords are the first keywords that make a statement a write: DML, DDL,
-// privilege changes, and the call forms that may do any of them.
-var writeKeywords = map[string]bool{
-	"INSERT": true, "UPDATE": true, "DELETE": true, "REPLACE": true, "MERGE": true,
-	"CREATE": true, "ALTER": true, "DROP": true, "TRUNCATE": true, "RENAME": true,
-	"GRANT": true, "REVOKE": true,
-	"CALL": true, "EXEC": true, "EXECUTE": true,
-	"COPY": true, "LOAD": true, "VACUUM": true, "ANALYZE": true,
-	"ATTACH": true, "DETACH": true,
-}
-
-// writeStatement reports the first statement of a script that would change
-// something, or "" when the script only reads.
-func writeStatement(stmts []string) string {
-	for _, stmt := range stmts {
-		kw := persona.FirstKeyword(stmt)
-		if writeKeywords[kw] {
-			return stmt
-		}
-		if kw == "WITH" || kw == "SELECT" {
-			// A data-modifying CTE is still a write: WITH x AS (...) DELETE ...
-			// has a SELECT's first word and a DELETE's effect.
-			if modifyingCTE(stmt) {
-				return stmt
-			}
-		}
-	}
-	return ""
-}
-
-// modifyingCTE reports whether a WITH/SELECT statement carries a data- changing
-// keyword outside its literals and comments.
-func modifyingCTE(stmt string) bool {
-	clean := strings.ToUpper(sqltokens.StripSQLLIterators(stmt))
-	for _, kw := range []string{"INSERT", "UPDATE", "DELETE", "MERGE"} {
-		if containsWord(clean, kw) {
-			return true
-		}
-	}
-	return false
-}
-
-// containsWord reports whether s holds kw as a whole word.
-func containsWord(s, kw string) bool {
-	for i := 0; i+len(kw) <= len(s); i++ {
-		if s[i:i+len(kw)] != kw {
-			continue
-		}
-		if i > 0 && sqltokens.IsWordByte(s[i-1]) {
-			continue
-		}
-		if i+len(kw) < len(s) && sqltokens.IsWordByte(s[i+len(kw)]) {
-			continue
-		}
-		return true
-	}
-	return false
-}
+// 只读判定表与分类逻辑属于 DataGrip persona，已收进 internal/persona。
+// 主包只做薄转发（硬规则：禁止把 persona 判定散落重复）。
+func writeStatement(stmts []string) string { return persona.WriteStatement(stmts) }
 
 // readOnly reports whether the open connection is locked against writes.
 func (app *App) readOnly() bool { return app.open && app.readOnlyOn }

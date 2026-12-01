@@ -14,6 +14,8 @@ import (
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/ui"
+
+	"dbstudio-go/internal/persona"
 )
 
 // openShortcuts shows the shortcut sheet.
@@ -57,22 +59,16 @@ func (app *App) duplicateShortcutCombos() []string {
 // accelerator. Items without one (an action with no keys) are not shortcuts
 // and are left out, and the system menus (Edit, Window) carry no label of
 // their own.
-// workbenchShortcuts 是**不在菜单里**的快捷键：编辑器与工作台的手势，由
-// view.go / pager.go 直接处理。它们必须单列一组——否则速查只列菜单声明过的
-// 键，用户看不到这九颗。
-var workbenchShortcuts = []shortcutRow{
-	// 注意：Cmd+Enter（执行）**不在这里**——菜单的 Run Query 已经声明了它。
-	// 同一颗键声明两次，只有一个会触发（duplicateShortcutCombos 会抓到）。
-	{menu: "Workbench", action: "New console", keys: "CmdOrCtrl+T"},
-	{menu: "Workbench", action: "Close console", keys: "CmdOrCtrl+Shift+W"},
-	{menu: "Workbench", action: "Next console", keys: "CmdOrCtrl+Tab"},
-	{menu: "Workbench", action: "Undo working-copy edit", keys: "CmdOrCtrl+Z"},
-	{menu: "Workbench", action: "Exit edit mode", keys: "Escape"},
-	{menu: "Workbench", action: "Refresh result", keys: "F5"},
-	{menu: "Workbench", action: "Fullscreen", keys: "F11"},
-	{menu: "Workbench", action: "Previous page", keys: "Alt+Left"},
-	{menu: "Workbench", action: "Next page", keys: "Alt+Right"},
-}
+// 工作台快捷键的纯数据是 DataGrip persona 的一部分，已收进
+// internal/persona/shortcuts.go。这里只做 persona → 视图行的形状映射。
+// 保留变量名以兼容既有测试与调用点。
+var workbenchShortcuts = func() []shortcutRow {
+	rows := make([]shortcutRow, 0, len(persona.WorkbenchShortcuts))
+	for _, s := range persona.WorkbenchShortcuts {
+		rows = append(rows, shortcutRow{menu: s.Group, action: s.Action, keys: s.Keys})
+	}
+	return rows
+}()
 
 func (app *App) shortcutRows() []shortcutRow {
 	var out []shortcutRow
