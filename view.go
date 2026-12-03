@@ -582,7 +582,9 @@ func (app *App) renderTable(c *ui.Context, t *ui.Theme) {
 		// grid shows one line of the value, the editor shows it in full. The
 		// framework leaves the row's own double click alone here.
 		cell := ui.Box(c).FillWidth().Children(func() {
-			text := v.String()
+			// 网格展示文本委托给 L3 mygo 薄绑定（bindingsmygo.MapCell），
+			// 值 → 文本映射不在此处手写。
+			text := gridCellText(v)
 			// 计划的 detail 列带树形缩进：这一行在树里的位置由前缀说出来。
 			if plan != nil && strings.EqualFold(res.Columns[d].Name, "detail") {
 				text = plan.indent(start+row) + text
