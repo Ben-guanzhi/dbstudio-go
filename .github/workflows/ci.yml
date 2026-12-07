@@ -118,3 +118,19 @@ jobs:
           name: dbstudio-go-windows-amd64
           path: dist/
           if-no-files-found: error
+
+  race:
+    # P6 批次 B：-race 在 Windows 需要 CGO（mygo 禁用），所以跑在 Linux 上。
+    # UI 测试用 ui.NewTester（CPU 侧渲染），不碰 D3D；若后续有测试真的依赖
+    # Windows，把对应包挪回上面的 test 步骤即可。
+    name: test -race + govulncheck (linux)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: test -race
+        run: go test -race ./...
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
