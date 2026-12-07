@@ -86,7 +86,7 @@ jobs:
         shell: bash
         run: |
           set +e
-          out=$(go test -count=1 -covermode=atomic -coverprofile=coverage.out ./... 2>&1)
+          out=$(go test -count=1 -cover -covermode=atomic -coverprofile=coverage.out ./... 2>&1)
           rc=$?
           echo "$out"
           if [ "$rc" -ne 0 ]; then
