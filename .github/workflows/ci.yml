@@ -86,7 +86,7 @@ jobs:
         shell: bash
         run: |
           set +e
-          out=$(go test -count=1 ./... 2>&1)
+          out=$(go test -count=1 -covermode=atomic -coverprofile=coverage.out ./... 2>&1)
           rc=$?
           echo "$out"
           if [ "$rc" -ne 0 ]; then
@@ -94,6 +94,13 @@ jobs:
             echo "::error title=go test rc=$rc::[$detail]"
           fi
           exit "$rc"
+
+      - name: coverage floor（EVOLVE-BASELINE B8，下限只升不降）
+        shell: bash
+        run: |
+          pct=$(go tool cover -func=coverage.out | tail -1 | awk '{print $3}' | tr -d '%')
+          echo "总覆盖率 ${pct}%（下限 5.0，批次 D 设定）"
+          awk "BEGIN{exit !(${pct}+0 >= 5.0)}" || { echo "::error::覆盖率 ${pct}% 低于下限 5.0%"; exit 1; }
 
       - name: package portable zip
         # A tagged build ships the app plus the postgres plugin beside it — the
