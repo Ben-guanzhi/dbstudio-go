@@ -6,7 +6,7 @@ toolchain go1.27.4
 
 require (
 	github.com/Ben-guanzhi/bindings v0.6.0
-	github.com/Ben-guanzhi/dbcore v0.18.5
+	github.com/Ben-guanzhi/dbcore v0.21.0
 	github.com/egoist/mygo v0.9.0
 	golang.org/x/crypto v0.59.0
 	golang.org/x/text v0.44.0
